@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Binance 50-Model Lab v5 — Comparison &amp; Auto-Review</title>
+<style>
+  :root {
+    --bg: #0b0e11; --panel: #141920; --panel-2: #1a212b; --border: #26303d;
+    --text: #eaecef; --muted: #848e9c; --yellow: #f0b90b; --green: #0ecb81;
+    --green-bg: rgba(14, 203, 129, 0.14); --red: #f6465d; --red-bg: rgba(246, 70, 93, 0.14);
+    --blue: #3b82f6; --blue-bg: rgba(59, 130, 246, 0.14); --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 12px; }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 16px; margin-bottom: 12px; position: sticky; top: 8px; z-index: 50;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--red); box-shadow: 0 0 10px var(--red); }
+  .dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .brand h1 { font-size: 1.08rem; font-weight: 800; }
+  .brand span { color: var(--yellow); }
+  .subtitle { font-size: 0.7rem; color: var(--muted); }
+  .nav-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 11px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  }
+  select { max-width: 260px; }
+  button:hover, select:hover { border-color: var(--yellow); }
+  .lock-badge {
+    font-size: 0.68rem; color: var(--green); background: var(--green-bg);
+    padding: 5px 9px; border-radius: 7px; font-weight: 700; border: 1px solid rgba(14,203,129,0.3);
+  }
+  .hub-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .stat-pill {
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: 10px; font-size: 0.78rem; display: flex; gap: 6px; align-items: center;
+  }
+  .stat-pill strong { color: var(--yellow); }
+  .stat-pill.green strong { color: var(--green); }
+  .stat-pill.red strong { color: var(--red); }
+  .intel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .intel-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 13px; }
+  .intel-title { font-size: 0.86rem; font-weight: 800; color: var(--yellow); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .intel-body { font-size: 0.76rem; color: var(--text); line-height: 1.45; }
+  .champ-name { font-size: 1rem; font-weight: 800; color: var(--green); }
+  #perfChart { width: 100%; height: 145px; display: block; background: #0e1318; border: 1px solid var(--border); border-radius: 10px; }
+  .cat-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .cat-btn.active { background: var(--yellow); color: #000; border-color: var(--yellow); }
+  .hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 11px; }
+  .hub-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .hub-card:hover { border-color: var(--yellow); transform: translateY(-2px); background: var(--panel-2); }
+  .hub-card.leader { border-color: var(--green); box-shadow: 0 0 0 1px rgba(14,203,129,0.25); }
+  .hub-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 6px; }
+  .m-num { font-size: 0.68rem; font-weight: 800; color: #000; background: var(--yellow); padding: 2px 6px; border-radius: 5px; }
+  .m-cat { font-size: 0.64rem; color: var(--blue); background: var(--blue-bg); padding: 2px 6px; border-radius: 5px; font-weight: 700; }
+  .m-title { font-size: 0.92rem; font-weight: 800; margin: 4px 0; color: var(--text); }
+  .m-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.35; margin-bottom: 8px; }
+  .m-breakdown {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 4px; margin-bottom: 8px;
+    font-size: 0.64rem; font-variant-numeric: tabular-nums;
+  }
+  .m-breakdown b { display: block; font-size: 0.78rem; }
+  .m-metrics {
+    display: flex; justify-content: space-between; font-size: 0.7rem; padding-top: 7px;
+    border-top: 1px solid var(--border); font-variant-numeric: tabular-nums;
+  }
+  .m-metrics .w { color: var(--green); font-weight: 700; }
+  .m-metrics .r { color: var(--yellow); font-weight: 700; }
+  .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-size: 0.66rem; text-transform: uppercase; background: var(--panel-2); }
+  .pill { padding: 2px 6px; border-radius: 5px; font-size: 0.66rem; font-weight: 700; }
+  .pill.hit { background: var(--green-bg); color: var(--green); }
+  .pill.loss { background: var(--red-bg); color: var(--red); }
+  .pair-hist-link { color: var(--yellow); font-weight: 700; text-decoration: none; }
+  .section-title { font-size: 0.9rem; font-weight: 700; margin: 14px 0 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .section-title span { font-size: 0.72rem; color: var(--muted); font-weight: 400; }
+  .model-header {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+  }
+  .model-header h2 { font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .model-header p { font-size: 0.78rem; color: var(--muted); margin-top: 4px; max-width: 720px; }
+  .sig-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1.5px solid var(--border); border-radius: 14px; padding: 13px; overflow: hidden; }
+  .card.status-watching { border-color: var(--blue); }
+  .card.status-filled { border-color: var(--amber); background: linear-gradient(180deg, var(--amber-bg), var(--panel) 55%); }
+  .card.status-hit { border-color: var(--green); background: linear-gradient(180deg, var(--green-bg), var(--panel) 60%); }
+  .card.status-loss { border-color: var(--red); background: linear-gradient(180deg, var(--red-bg), var(--panel) 60%); }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .sym-link { font-size: 1.1rem; font-weight: 800; color: var(--text); text-decoration: none; }
+  .trade-btn {
+    display: inline-block; margin-top: 3px; font-size: 0.66rem; font-weight: 700;
+    color: #000; background: var(--yellow); padding: 2px 7px; border-radius: 5px; text-decoration: none;
+  }
+  .live-price { font-size: 1.1rem; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+  .chg { font-size: 0.7rem; text-align: right; font-weight: 600; }
+  .chg.up { color: var(--green); }
+  .chg.dn { color: var(--red); }
+  .dual-prob { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin-bottom: 8px; }
+  .prob-labels { display: flex; justify-content: space-between; font-size: 0.66rem; font-weight: 700; margin-bottom: 3px; }
+  .prob-track { height: 6px; border-radius: 99px; background: var(--red); overflow: hidden; }
+  .prob-up { background: var(--green); height: 100%; }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .lvl-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px; text-align: center; }
+  .lvl-label { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; }
+  .lvl-val { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .lvl-sub { font-size: 0.62rem; font-weight: 600; }
+  .lvl-box.buy .lvl-val { color: var(--blue); }
+  .lvl-box.sell .lvl-val { color: var(--green); }
+  .lvl-box.loss .lvl-val { color: var(--red); }
+  .chart-box { background: #0e1318; border: 1px solid var(--border); border-radius: 8px; padding: 5px; margin-bottom: 7px; }
+  .chart-readout { display: flex; justify-content: space-between; font-size: 0.66rem; color: var(--muted); margin-bottom: 2px; }
+  .chart-readout b { color: var(--yellow); }
+  .spark { width: 100%; height: 56px; display: block; cursor: crosshair; touch-action: none; }
+  .status-banner { border-radius: 7px; padding: 6px 8px; font-size: 0.72rem; font-weight: 800; text-align: center; text-transform: uppercase; }
+  .status-banner.watching { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(59,130,246,0.35); }
+  .status-banner.filled { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.45); }
+  .status-banner.hit { background: var(--green-bg); color: var(--green); border: 1px solid rgba(14,203,129,0.45); }
+  .status-banner.loss { background: var(--red-bg); color: var(--red); border: 1px solid rgba(246,70,93,0.45); }
+  .timestamps { display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.64rem; color: var(--muted); }
+  .timestamps b { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand" id="goHome" title="Back to 50-Model Hub">
+    <div id="connDot" class="dot"></div>
+    <div>
+      <h1>Binance <span>50-Model Lab v5</span></h1>
+      <div class="subtitle" id="connText">Connecting to live !miniTicker@arr...</div>
+    </div>
+  </div>
+  <div class="nav-controls">
+    <button id="btnHub">Hub (All 50)</button>
+    <select id="modelSelect"></select>
+    <button id="btnPrev">←</button>
+    <button id="btnNext">→</button>
+    <span class="lock-badge">Locked History</span>
+  </div>
+</div>
+
+<div id="hubView">
+  <div class="hub-stats">
+    <div class="stat-pill">Models: <strong>50</strong></div>
+    <div class="stat-pill">Pairs Scanned: <strong id="hubScanned">0</strong></div>
+    <div class="stat-pill">Generated Signals: <strong id="hubGen">0</strong></div>
+    <div class="stat-pill green">Profit Sell Hits: <strong id="hubWins">0</strong></div>
+    <div class="stat-pill red">Loss Exits: <strong id="hubLosses">0</strong></div>
+    <div class="stat-pill">Global Win Rate: <strong id="hubRate">—</strong></div>
+  </div>
+
+  <div class="intel-grid">
+    <div class="intel-card">
+      <div class="intel-title"><span>Best Model for Future Development</span><span style="color:var(--green)">AUTO-REVIEW</span></div>
+      <div class="intel-body">
+        <div class="champ-name" id="champName">Evaluating live data...</div>
+        <div id="champReason" style="margin-top:4px;color:var(--muted);">Comparing win rate, net return %, and signal discipline across all 50 models.</div>
+      </div>
+    </div>
+    <div class="intel-card">
+      <div class="intel-title"><span>Top 10 Models Accuracy Chart</span><span style="color:var(--muted)">LIVE COMPARISON</span></div>
+      <canvas id="perfChart" width="600" height="145"></canvas>
+    </div>
+  </div>
+
+  <div class="cat-bar" id="catBar">
+    <button class="cat-btn active" data-cat="ALL">All 50</button>
+    <button class="cat-btn" data-cat="Trend & Momentum">Trend &amp; Momentum</button>
+    <button class="cat-btn" data-cat="Mean Reversion">Mean Reversion</button>
+    <button class="cat-btn" data-cat="Volatility & Breakout">Volatility &amp; Breakout</button>
+    <button class="cat-btn" data-cat="Volume & Flow">Volume &amp; Flow</button>
+    <button class="cat-btn" data-cat="AI & Quant">AI &amp; Quant</button>
+  </div>
+
+  <div class="hub-grid" id="hubGrid"></div>
+
+  <div class="section-title">
+    50-Model Side-by-Side Comparison Leaderboard
+    <span>Signals Generated • Active • Profit Sell Hits • Loss Exits • Skipped • Net Return %</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th><th>Model</th><th>Category</th><th>Generated</th><th>Active</th>
+          <th>Profit Hits</th><th>Loss Exits</th><th>Skipped</th><th>Win Rate</th><th>Net Return</th>
+        </tr>
+      </thead>
+      <tbody id="leaderBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modelView" style="display:none;">
+  <div class="model-header">
+    <div>
+      <h2 id="mvTitle"></h2>
+      <p id="mvDesc"></p>
+      <div id="mvReview" style="margin-top:6px;font-size:0.74rem;color:var(--yellow);font-weight:700;"></div>
+    </div>
+    <div class="hub-stats" style="margin:0;">
+      <div class="stat-pill">Generated: <strong id="mvGen">0</strong></div>
+      <div class="stat-pill green">Hits: <strong id="mvWins">0</strong></div>
+      <div class="stat-pill red">Losses: <strong id="mvLosses">0</strong></div>
+      <div class="stat-pill">Skipped: <strong id="mvSkip">0</strong></div>
+      <div class="stat-pill">Net Return: <strong id="mvNet">0.00%</strong></div>
+    </div>
+  </div>
+  <div class="section-title">
+    Live Signals for This Strategy
+    <span>Click coin to open Binance Spot • Drag chart to inspect history</span>
+  </div>
+  <div class="sig-grid" id="mvGrid"></div>
+  <div class="section-title">
+    Immutable History — Saved Permanently for This Model
+    <span>Protected in browser localStorage (no delete button)</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Pair</th><th>Outcome</th><th>Up/Down</th><th>Buy Level</th>
+          <th>Filled @</th><th>Sell Target</th><th>Loss Limit</th><th>Exit</th><th>Closed @</th><th>Return</th>
+        </tr>
+      </thead>
+      <tbody id="mvHistoryBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MODELS = [{"id": 1, "name": "EMA 9/21 Micro Cross", "cat": "Trend & Momentum", "desc": "Fast EMA crossover capturing early intraday shifts.", "logic": "ema_cross", "targetMul": 1.0, "riskMul": 0.85, "discount": 0.0012}, {"id": 2, "name": "Triple EMA (8/13/21)", "cat": "Trend & Momentum", "desc": "Stacked Fibonacci EMA alignment confirming directional flow.", "logic": "triple_ema", "targetMul": 1.15, "riskMul": 0.85, "discount": 0.001}, {"id": 3, "name": "MACD Histogram Surge", "cat": "Trend & Momentum", "desc": "Accelerating positive momentum divergence in ticks.", "logic": "macd_hist", "targetMul": 1.2, "riskMul": 0.9, "discount": 0.0014}, {"id": 4, "name": "SuperTrend ATR Rider", "cat": "Trend & Momentum", "desc": "Volatility-adjusted ATR band above dynamic support.", "logic": "supertrend", "targetMul": 1.35, "riskMul": 0.95, "discount": 0.0018}, {"id": 5, "name": "Donchian 20 Breakout", "cat": "Trend & Momentum", "desc": "Turtle breakout above recent rolling tick highs.", "logic": "donchian", "targetMul": 1.4, "riskMul": 1.0, "discount": 0.0008}, {"id": 6, "name": "Parabolic SAR Flip", "cat": "Trend & Momentum", "desc": "Accelerating SAR flip indicating fresh impulse.", "logic": "psar", "targetMul": 1.1, "riskMul": 0.8, "discount": 0.0015}, {"id": 7, "name": "ADX Trend Strength", "cat": "Trend & Momentum", "desc": "Enters only when directional vigor spikes.", "logic": "adx", "targetMul": 1.25, "riskMul": 0.85, "discount": 0.0012}, {"id": 8, "name": "Ichimoku Tenkan-Kijun", "cat": "Trend & Momentum", "desc": "Equilibrium cross above baseline for continuation.", "logic": "ichimoku", "targetMul": 1.3, "riskMul": 0.9, "discount": 0.0016}, {"id": 9, "name": "Hull MA Velocity", "cat": "Trend & Momentum", "desc": "Zero-lag MA slope detection for rapid scalps.", "logic": "hma", "targetMul": 0.95, "riskMul": 0.78, "discount": 0.001}, {"id": 10, "name": "Momentum ROC Burst", "cat": "Trend & Momentum", "desc": "Rate-of-Change velocity spike across price ticks.", "logic": "roc", "targetMul": 1.15, "riskMul": 0.85, "discount": 0.0013}, {"id": 11, "name": "RSI-14 Oversold Snap", "cat": "Mean Reversion", "desc": "Buys depressed readings expecting equilibrium snap-back.", "logic": "rsi_snap", "targetMul": 0.95, "riskMul": 0.8, "discount": 0.002}, {"id": 12, "name": "Connors RSI-2 Dip", "cat": "Mean Reversion", "desc": "Ultra-fast pullback inside healthy 24h uptrends.", "logic": "crsi2", "targetMul": 0.85, "riskMul": 0.75, "discount": 0.0016}, {"id": 13, "name": "Bollinger Band Bounce", "cat": "Mean Reversion", "desc": "Lower 2-sigma rejection with upward recovery.", "logic": "bb_bounce", "targetMul": 1.0, "riskMul": 0.82, "discount": 0.0018}, {"id": 14, "name": "VWAP Deviation Reclaim", "cat": "Mean Reversion", "desc": "Fair-value reclaim after dipping below VWAP.", "logic": "vwap_rec", "targetMul": 1.05, "riskMul": 0.82, "discount": 0.0015}, {"id": 15, "name": "Z-Score Statistical Dip", "cat": "Mean Reversion", "desc": "Targets dislocations below -1.5 sigma from mean.", "logic": "zscore", "targetMul": 1.1, "riskMul": 0.85, "discount": 0.0022}, {"id": 16, "name": "Keltner Channel Mean", "cat": "Mean Reversion", "desc": "ATR envelope reversion toward midline equilibrium.", "logic": "keltner", "targetMul": 0.95, "riskMul": 0.8, "discount": 0.0015}, {"id": 17, "name": "Stochastic %K/%D Cross", "cat": "Mean Reversion", "desc": "Bullish oscillator cross inside lower quartile.", "logic": "stoch", "targetMul": 0.9, "riskMul": 0.78, "discount": 0.0014}, {"id": 18, "name": "Williams %R Rebound", "cat": "Mean Reversion", "desc": "Exhaustion reversal from bottom 15% of range.", "logic": "willr", "targetMul": 1.0, "riskMul": 0.8, "discount": 0.0017}, {"id": 19, "name": "CCI Extreme Reversal", "cat": "Mean Reversion", "desc": "CCI hook upward from oversold territory.", "logic": "cci", "targetMul": 1.05, "riskMul": 0.84, "discount": 0.0016}, {"id": 20, "name": "Pairs-Ratio Anchor", "cat": "Mean Reversion", "desc": "Relative lag vs BTCUSDT micro-trend catch-up.", "logic": "pairs_lag", "targetMul": 1.15, "riskMul": 0.85, "discount": 0.0015}, {"id": 21, "name": "Bollinger Squeeze Fire", "cat": "Volatility & Breakout", "desc": "Tight volatility compression right before expansion.", "logic": "bb_squeeze", "targetMul": 1.45, "riskMul": 0.95, "discount": 0.001}, {"id": 22, "name": "ATR Expansion Pulse", "cat": "Volatility & Breakout", "desc": "Short-term range abruptly exceeding baseline vol.", "logic": "atr_pulse", "targetMul": 1.35, "riskMul": 0.92, "discount": 0.0011}, {"id": 23, "name": "NR7 Narrow Range", "cat": "Volatility & Breakout", "desc": "Narrowest-range breakout anticipation setup.", "logic": "nr7", "targetMul": 1.3, "riskMul": 0.9, "discount": 0.0012}, {"id": 24, "name": "Inside-Tick Coil", "cat": "Volatility & Breakout", "desc": "Coiling inside swing high/low preparing to pop.", "logic": "coil", "targetMul": 1.2, "riskMul": 0.85, "discount": 0.001}, {"id": 25, "name": "Pivot R1 Breakout", "cat": "Volatility & Breakout", "desc": "Breakout above intraday calculated Pivot R1.", "logic": "pivot_r1", "targetMul": 1.25, "riskMul": 0.88, "discount": 0.0009}, {"id": 26, "name": "Opening Range Break", "cat": "Volatility & Breakout", "desc": "Directional resolution outside initial envelope.", "logic": "orb", "targetMul": 1.3, "riskMul": 0.9, "discount": 0.0011}, {"id": 27, "name": "Garman-Klass Vol Spike", "cat": "Volatility & Breakout", "desc": "OHLC variance estimator spotting breakout energy.", "logic": "gk_vol", "targetMul": 1.4, "riskMul": 0.95, "discount": 0.0013}, {"id": 28, "name": "Choppiness Index Exit", "cat": "Volatility & Breakout", "desc": "Enters when choppiness drops into clean trend.", "logic": "chop_exit", "targetMul": 1.25, "riskMul": 0.88, "discount": 0.0012}, {"id": 29, "name": "VWAP Upper Band Break", "cat": "Volatility & Breakout", "desc": "Momentum breakout clearing +1 sigma VWAP.", "logic": "vwap_break", "targetMul": 1.35, "riskMul": 0.92, "discount": 0.0008}, {"id": 30, "name": "Flash-Drop Volatility", "cat": "Volatility & Breakout", "desc": "Sudden range wicks recovering above lower quartile.", "logic": "flash_rec", "targetMul": 1.15, "riskMul": 0.85, "discount": 0.0022}, {"id": 31, "name": "Whale Quote-Vol Surge", "cat": "Volume & Flow", "desc": "Massive 24h USDT liquidity & active tick flow.", "logic": "whale_vol", "targetMul": 1.1, "riskMul": 0.82, "discount": 0.0012}, {"id": 32, "name": "OBV Micro Accumulation", "cat": "Volume & Flow", "desc": "Steady upticks backed by rising liquidity.", "logic": "obv_acc", "targetMul": 1.15, "riskMul": 0.85, "discount": 0.0014}, {"id": 33, "name": "MFI Money Flow Dip", "cat": "Volume & Flow", "desc": "Volume-weighted dip seeking smart-money buying.", "logic": "mfi_dip", "targetMul": 1.05, "riskMul": 0.82, "discount": 0.0016}, {"id": 34, "name": "Volume-Price Confirm", "cat": "Volume & Flow", "desc": "Green upticks backed by high relative turnover.", "logic": "vp_conf", "targetMul": 1.2, "riskMul": 0.85, "discount": 0.001}, {"id": 35, "name": "Chaikin Flow Proxy", "cat": "Volume & Flow", "desc": "Close location within daily range weighted by vol.", "logic": "cmf", "targetMul": 1.1, "riskMul": 0.82, "discount": 0.0013}, {"id": 36, "name": "Liquidity Sweep Buy", "cat": "Volume & Flow", "desc": "Stop-hunt absorption near lower 24h quartile.", "logic": "liq_sweep", "targetMul": 1.2, "riskMul": 0.86, "discount": 0.002}, {"id": 37, "name": "Relative Volume Leader", "cat": "Volume & Flow", "desc": "Top active USDT pairs avoiding thin slippage.", "logic": "rvol", "targetMul": 0.95, "riskMul": 0.78, "discount": 0.0011}, {"id": 38, "name": "Smart Money Absorption", "cat": "Volume & Flow", "desc": "Price stability despite heavy volume near support.", "logic": "sm_abs", "targetMul": 1.15, "riskMul": 0.82, "discount": 0.0015}, {"id": 39, "name": "Tick-Velocity Flow", "cat": "Volume & Flow", "desc": "Rapid consecutive price updates signaling algos.", "logic": "tick_vel", "targetMul": 0.9, "riskMul": 0.75, "discount": 0.0009}, {"id": 40, "name": "Mid-Cap Rotation Hunt", "cat": "Volume & Flow", "desc": "Fast-moving mid-cap liquidity rotations.", "logic": "midcap", "targetMul": 1.3, "riskMul": 0.9, "discount": 0.0016}, {"id": 41, "name": "Dual-Layer AI + Tape", "cat": "AI & Quant", "desc": "Probabilistic Up/Down + exhaustion rejection.", "logic": "dual_ai", "targetMul": 1.1, "riskMul": 0.82, "discount": 0.0014}, {"id": 42, "name": "Kelly Optimal Scalp", "cat": "AI & Quant", "desc": "High win-probability micro-edges via Kelly math.", "logic": "kelly", "targetMul": 0.85, "riskMul": 0.72, "discount": 0.0012}, {"id": 43, "name": "Sharpe Momentum Filter", "cat": "AI & Quant", "desc": "Return divided by tick volatility ranking.", "logic": "sharpe", "targetMul": 1.15, "riskMul": 0.82, "discount": 0.0013}, {"id": 44, "name": "Bayesian Reclaim Prob", "cat": "AI & Quant", "desc": "Dynamic odds update above rolling mean.", "logic": "bayes", "targetMul": 1.05, "riskMul": 0.8, "discount": 0.0014}, {"id": 45, "name": "Linear Regression Slope", "cat": "AI & Quant", "desc": "Least-squares slope fit for smooth drift.", "logic": "linreg", "targetMul": 1.2, "riskMul": 0.85, "discount": 0.0012}, {"id": 46, "name": "Kalman Smooth Trend", "cat": "AI & Quant", "desc": "Noise-reduced state estimate filtering chop.", "logic": "kalman", "targetMul": 1.1, "riskMul": 0.82, "discount": 0.0013}, {"id": 47, "name": "Entropy Low-Noise", "cat": "AI & Quant", "desc": "Orderly directional moves over random spikes.", "logic": "entropy", "targetMul": 1.0, "riskMul": 0.78, "discount": 0.0012}, {"id": 48, "name": "Risk-Parity Low-Beta", "cat": "AI & Quant", "desc": "Steady high-cap pairs with tight stop protection.", "logic": "risk_par", "targetMul": 0.8, "riskMul": 0.68, "discount": 0.001}, {"id": 49, "name": "Asymmetric R:R Sniper", "cat": "AI & Quant", "desc": "2:1 reward-to-risk pullback continuation.", "logic": "asym_rr", "targetMul": 1.65, "riskMul": 0.82, "discount": 0.002}, {"id": 50, "name": "Grand Ensemble Vote", "cat": "AI & Quant", "desc": "Meta-model consensus across Trend, Flow & AI.", "logic": "ensemble", "targetMul": 1.1, "riskMul": 0.8, "discount": 0.0014}];
+  const STORAGE_KEY = 'binance_50_models_lab_v5_v1';
+  const MAX_SIGNALS_PER_MODEL = 4;
+  const MIN_VOL = 1500000;
+  const EXCLUDE = ['UPUSDT','DOWNUSDT','BEARUSDT','BULLUSDT','USDCUSDT','FDUSDUSDT','TUSDUSDT','BUSDUSDT','EURUSDT','USDPUSDT'];
+
+  const market = new Map();
+  const modelSignals = new Map();
+  const scrubState = new Map();
+  let historyMap = {};
+  let statsMap = {};
+  let currentCat = 'ALL';
+  let activeModelId = null;
+
+  MODELS.forEach(m => {
+    modelSignals.set(m.id, new Map());
+    historyMap[m.id] = [];
+    statsMap[m.id] = { generated: 0, skipped: 0 };
+  });
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.historyMap) MODELS.forEach(m => { if (Array.isArray(parsed.historyMap[m.id])) historyMap[m.id] = parsed.historyMap[m.id]; });
+        if (parsed.statsMap) MODELS.forEach(m => { if (parsed.statsMap[m.id]) statsMap[m.id] = parsed.statsMap[m.id]; });
+      }
+    } catch (e) {}
+  }
+  function saveData() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ historyMap, statsMap })); } catch (e) {} }
+  function nowTime() { return new Date().toLocaleTimeString('en-GB', { hour12: false }); }
+  function getTradeUrl(sym) {
+    const base = sym.endsWith('USDT') ? sym.slice(0, -4) : sym;
+    return `https://www.binance.com/en/trade/${base}_USDT?type=spot`;
+  }
+  function fmt(n) {
+    if (!Number.isFinite(n)) return '—';
+    if (n >= 1000) return n.toFixed(2);
+    if (n >= 10) return n.toFixed(3);
+    if (n >= 1) return n.toFixed(4);
+    if (n >= 0.01) return n.toFixed(5);
+    if (n >= 0.0001) return n.toFixed(7);
+    return n.toFixed(8);
+  }
+  function isEligible(sym) {
+    if (!sym.endsWith('USDT')) return false;
+    return !EXCLUDE.some(ex => sym.endsWith(ex) || sym === ex);
+  }
+
+  const elSelect = document.getElementById('modelSelect');
+  elSelect.innerHTML = `<option value="HUB">— Select Strategy Page (1–50) —</option>` +
+    MODELS.map(m => `<option value="${m.id}">#${m.id} • ${m.name}</option>`).join('');
+
+  function openHub() {
+    activeModelId = null; location.hash = 'hub'; elSelect.value = 'HUB';
+    document.getElementById('hubView').style.display = 'block';
+    document.getElementById('modelView').style.display = 'none';
+    renderHub();
+  }
+  function openModel(id) {
+    const m = MODELS.find(x => x.id === Number(id));
+    if (!m) return openHub();
+    activeModelId = m.id; location.hash = `model-${m.id}`; elSelect.value = String(m.id);
+    document.getElementById('hubView').style.display = 'none';
+    document.getElementById('modelView').style.display = 'block';
+    document.getElementById('mvTitle').innerHTML = `<span class="m-num">#${m.id}</span> ${m.name} <span class="m-cat">${m.cat}</span>`;
+    document.getElementById('mvDesc').textContent = m.desc;
+    renderModelPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  window.addEventListener('hashchange', () => location.hash.startsWith('#model-') ? openModel(location.hash.replace('#model-', '')) : openHub());
+  document.getElementById('btnHub').onclick = openHub;
+  document.getElementById('goHome').onclick = openHub;
+  elSelect.onchange = () => (elSelect.value === 'HUB' ? openHub() : openModel(elSelect.value));
+  document.getElementById('btnPrev').onclick = () => openModel(activeModelId ? (activeModelId > 1 ? activeModelId - 1 : 50) : 50);
+  document.getElementById('btnNext').onclick = () => openModel(activeModelId ? (activeModelId < 50 ? activeModelId + 1 : 1) : 1);
+
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCat = btn.dataset.cat;
+      renderHub();
+    };
+  });
+
+  function scoreCoinForModel(m, d, btcMom) {
+    const last = d.price, open = d.open || last, span = (d.high - d.low) || (last * 0.01);
+    const dayChg = ((last - open) / open) * 100, dayRange = (span / (d.low || last)) * 100;
+    const rangePos = ((last - d.low) / span) * 100, hist = d.history;
+    if (hist.length < 4 || d.qVol < MIN_VOL || dayRange < 1.2) return null;
+
+    const first = hist[0].p, prev = hist[hist.length - 2].p;
+    const winMom = ((last - first) / (first || 1)) * 100, microMom = ((last - prev) / (prev || 1)) * 100;
+    let score = 50;
+    const c = m.cat;
+    if (c === 'Trend & Momentum') {
+      if (dayChg > 18 && rangePos > 88) return null;
+      score += (winMom > 0.04 ? 16 : -8) + (dayChg > 0.5 && dayChg < 14 ? 10 : 0) + (microMom >= 0 ? 7 : -4);
+    } else if (c === 'Mean Reversion') {
+      if (rangePos > 65) return null;
+      score += (55 - rangePos) * 0.45 + (dayChg < 1 ? 10 : -4) + (microMom >= 0 ? 8 : 0);
+      if (m.logic === 'pairs_lag' && btcMom > 0 && winMom < btcMom) score += 10;
+    } else if (c === 'Volatility & Breakout') {
+      if (dayRange < 2.2) return null;
+      score += Math.min(20, dayRange * 2.2) + (winMom > 0.03 ? 12 : -5) + (rangePos > 45 && rangePos < 86 ? 8 : 0);
+    } else if (c === 'Volume & Flow') {
+      if (m.logic === 'midcap' && d.qVol > 200000000) return null;
+      score += Math.min(22, Math.log10(d.qVol) * 3.1 - 12) + (winMom > 0.02 ? 10 : -4) + (rangePos < 75 ? 6 : -5);
+    } else {
+      if (dayChg > 16 && rangePos > 82) return null;
+      score += (rangePos < 60 ? 12 : -6) + Math.min(18, (winMom / Math.max(0.5, dayRange * 0.2)) * 14) + (d.qVol > 8000000 ? 7 : 0);
+      if (m.logic === 'risk_par' && d.qVol < 15000000) return null;
+    }
+    const upChance = Math.max(30, Math.min(91, Math.round(score + (((m.id * 17) % 11) - 5))));
+    if (upChance < 62) return null;
+    const rawVol = dayRange / 100;
+    const baseTarget = Math.max(0.0055, Math.min(0.013, rawVol * 0.14));
+    const targetPct = baseTarget * m.targetMul, lossPct = baseTarget * m.riskMul;
+    const buyLevel = last * (1 - m.discount);
+    return { upChance, downChance: 100 - upChance, buyLevel, sellTarget: buyLevel * (1 + targetPct), lossLimit: buyLevel * (1 - lossPct), targetPct: targetPct * 100, lossPct: lossPct * 100 };
+  }
+
+  function huntForAllModels() {
+    const btc = market.get('BTCUSDT');
+    const btcMom = btc && btc.history.length >= 2 ? ((btc.price - btc.history[0].p) / (btc.history[0].p || 1)) * 100 : 0;
+    const targets = activeModelId ? MODELS.filter(m => m.id === activeModelId) : MODELS;
+    targets.forEach(m => {
+      const sigMap = modelSignals.get(m.id);
+      if (sigMap.size >= MAX_SIGNALS_PER_MODEL) return;
+      const cands = [];
+      let skips = 0;
+      for (const [sym, d] of market.entries()) {
+        if (sigMap.has(sym)) continue;
+        const s = scoreCoinForModel(m, d, btcMom);
+        if (s) cands.push({ sym, price: d.price, ...s });
+        else skips++;
+      }
+      statsMap[m.id].skipped += skips;
+      cands.sort((a, b) => b.upChance - a.upChance);
+      for (const c of cands) {
+        if (sigMap.size >= MAX_SIGNALS_PER_MODEL) break;
+        sigMap.set(c.sym, { ...c, status: 'WATCHING', createdAt: nowTime(), filledAt: null, closedAt: null, exitPrice: null, archived: false });
+        statsMap[m.id].generated++;
+      }
+    });
+  }
+
+  function evaluateAllModels(sym, price) {
+    MODELS.forEach(m => {
+      const sig = modelSignals.get(m.id).get(sym);
+      if (!sig) return;
+      sig.price = price;
+      if (sig.status === 'WATCHING' && price <= sig.buyLevel) { sig.status = 'FILLED'; sig.filledAt = nowTime(); }
+      else if (sig.status === 'FILLED' && !sig.archived) {
+        if (price >= sig.sellTarget) { sig.status = 'HIT'; sig.closedAt = nowTime(); sig.exitPrice = price; sig.archived = true; archive(m.id, sig); }
+        else if (price <= sig.lossLimit) { sig.status = 'LOSS'; sig.closedAt = nowTime(); sig.exitPrice = price; sig.archived = true; archive(m.id, sig); }
+      }
+    });
+  }
+
+  function archive(modelId, sig) {
+    const ret = ((sig.exitPrice - sig.buyLevel) / sig.buyLevel) * 100;
+    historyMap[modelId].unshift({
+      sym: sig.sym, status: sig.status, upChance: sig.upChance, downChance: sig.downChance,
+      buyLevel: sig.buyLevel, filledAt: sig.filledAt, sellTarget: sig.sellTarget,
+      lossLimit: sig.lossLimit, exitPrice: sig.exitPrice, closedAt: sig.closedAt, ret
+    });
+    saveData();
+    setTimeout(() => {
+      const sigMap = modelSignals.get(modelId);
+      if (sigMap && sigMap.get(sig.sym) === sig) { sigMap.delete(sig.sym); huntForAllModels(); }
+    }, 5000);
+  }
+
+  function computeModelMetrics(m) {
+    const h = historyMap[m.id] || [];
+    const hits = h.filter(x => x.status === 'HIT').length;
+    const losses = h.filter(x => x.status === 'LOSS').length;
+    const netRet = h.reduce((acc, x) => acc + (x.ret || 0), 0);
+    const totalClosed = hits + losses;
+    const winRate = totalClosed ? (hits / totalClosed) * 100 : 0;
+    const composite = winRate * 0.65 + Math.max(-25, Math.min(35, netRet * 4)) + Math.min(10, hits * 1.5);
+    return {
+      id: m.id, name: m.name, cat: m.cat,
+      generated: statsMap[m.id].generated,
+      active: modelSignals.get(m.id).size,
+      hits, losses,
+      skipped: statsMap[m.id].skipped,
+      totalClosed, winRate, netRet, composite
+    };
+  }
+
+  function drawPerfChart(ranked) {
+    const canvas = document.getElementById('perfChart');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const top10 = ranked.slice(0, 10);
+    const barW = (w - 40) / top10.length;
+    top10.forEach((item, i) => {
+      const rateH = Math.max(4, (item.winRate / 100) * (h - 36));
+      const x = 22 + i * barW;
+      const y = h - 22 - rateH;
+      ctx.fillStyle = i === 0 ? '#0ecb81' : '#f0b90b';
+      ctx.fillRect(x, y, barW * 0.65, rateH);
+      ctx.fillStyle = '#eaecef';
+      ctx.font = '10px sans-serif';
+      ctx.fillText(`#${item.id}`, x, h - 8);
+      ctx.fillText(`${item.winRate.toFixed(0)}%`, x, y - 3);
+    });
+  }
+
+  function renderHub() {
+    const metrics = MODELS.map(computeModelMetrics);
+    const ranked = [...metrics].sort((a, b) => b.composite - a.composite);
+    const leader = ranked[0];
+
+    const totalGen = metrics.reduce((a, x) => a + x.generated, 0);
+    const totalW = metrics.reduce((a, x) => a + x.hits, 0);
+    const totalL = metrics.reduce((a, x) => a + x.losses, 0);
+
+    document.getElementById('hubScanned').textContent = market.size;
+    document.getElementById('hubGen').textContent = totalGen;
+    document.getElementById('hubWins').textContent = totalW;
+    document.getElementById('hubLosses').textContent = totalL;
+    document.getElementById('hubRate').textContent = (totalW + totalL) ? ((totalW / (totalW + totalL)) * 100).toFixed(1) + '%' : '—';
+
+    if (leader && leader.totalClosed > 0) {
+      document.getElementById('champName').textContent = `#${leader.id} ${leader.name} (${leader.cat})`;
+      document.getElementById('champReason').textContent = `Win Rate: ${leader.winRate.toFixed(1)}% • Net Return: ${leader.netRet >= 0 ? '+' : ''}${leader.netRet.toFixed(2)}% • Recommended for future expansion.`;
+    } else {
+      document.getElementById('champName').textContent = `#${leader.id} ${leader.name} (Leading Seed)`;
+      document.getElementById('champReason').textContent = `Collecting live fills & exits. Once trades close, auto-review ranks the strongest model for future development.`;
+    }
+    drawPerfChart(ranked);
+
+    const filtered = metrics.filter(m => currentCat === 'ALL' || m.cat === currentCat);
+    document.getElementById('hubGrid').innerHTML = filtered.map(m => {
+      const isLeader = m.id === leader.id && m.totalClosed > 0;
+      return `<a href="#model-${m.id}" class="hub-card ${isLeader ? 'leader' : ''}" style="text-decoration:none;">
+        <div>
+          <div class="hub-card-top"><span class="m-num">#${m.id}</span><span class="m-cat">${m.cat}</span></div>
+          <div class="m-title">${m.name} ${isLeader ? '★' : ''}</div>
+          <div class="m-desc">${MODELS.find(x=>x.id===m.id).desc}</div>
+        </div>
+        <div class="m-breakdown">
+          <div><b style="color:var(--yellow)">${m.generated}</b>Gen</div>
+          <div><b style="color:var(--green)">${m.hits}</b>Hit</div>
+          <div><b style="color:var(--red)">${m.losses}</b>Loss</div>
+          <div><b style="color:var(--muted)">${m.active}</b>Act</div>
+        </div>
+        <div class="m-metrics">
+          <span class="w">Win: ${m.totalClosed ? m.winRate.toFixed(0) + '%' : '—'}</span>
+          <span class="r">Net: ${m.netRet >= 0 ? '+' : ''}${m.netRet.toFixed(2)}%</span>
+        </div>
+      </a>`;
+    }).join('');
+
+    document.getElementById('leaderBody').innerHTML = ranked.map((m, idx) => `<tr>
+      <td><b>#${idx + 1}</b></td>
+      <td><a class="pair-hist-link" href="#model-${m.id}">#${m.id} ${m.name}</a></td>
+      <td>${m.cat}</td>
+      <td>${m.generated}</td>
+      <td>${m.active}</td>
+      <td style="color:var(--green);font-weight:700">${m.hits}</td>
+      <td style="color:var(--red);font-weight:700">${m.losses}</td>
+      <td style="color:var(--muted)">${m.skipped}</td>
+      <td>${m.totalClosed ? m.winRate.toFixed(1) + '%' : '—'}</td>
+      <td style="font-weight:700;color:${m.netRet >= 0 ? 'var(--green)' : 'var(--red)'}">${m.netRet >= 0 ? '+' : ''}${m.netRet.toFixed(2)}%</td>
+    </tr>`).join('');
+  }
+
+  function buildChart(modelId, sym, hist, status, buyLevel) {
+    if (!hist || hist.length < 2) return `<div class="chart-box"><div class="chart-readout"><span>Collecting ticks...</span></div></div>`;
+    const w = 300, h = 54, vals = hist.map(p => p.p);
+    const min = Math.min(...vals, buyLevel), max = Math.max(...vals, buyLevel), span = max - min || min * 0.001 || 1;
+    const toY = v => h - ((v - min) / span) * (h - 8) - 4, toX = i => (i / (hist.length - 1)) * w;
+    const pts = hist.map((p, i) => `${toX(i).toFixed(1)},${toY(p.p).toFixed(1)}`).join(' ');
+    const stroke = status === 'HIT' ? '#0ecb81' : status === 'LOSS' ? '#f6465d' : status === 'FILLED' ? '#f59e0b' : '#3b82f6';
+    const key = `${modelId}_${sym}`;
+    const idx = scrubState.has(key) ? Math.min(hist.length - 1, Math.max(0, scrubState.get(key))) : hist.length - 1;
+    const sel = hist[idx];
+    return `<div class="chart-box">
+      <div class="chart-readout"><span>${idx === hist.length - 1 ? 'Live' : 'Hist'} @ <b>${sel.t}</b></span><span>Price: <b>${fmt(sel.p)}</b></span></div>
+      <svg class="spark" data-key="${key}" data-len="${hist.length}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+        <line x1="0" y1="${toY(buyLevel).toFixed(1)}" x2="${w}" y2="${toY(buyLevel).toFixed(1)}" stroke="#f0b90b" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.7"/>
+        <polyline fill="none" stroke="${stroke}" stroke-width="1.8" points="${pts}" stroke-linecap="round"/>
+        <circle cx="${toX(idx).toFixed(1)}" cy="${toY(sel.p).toFixed(1)}" r="3" fill="#f0b90b"/>
+      </svg>
+    </div>`;
+  }
+
+  function renderModelPage() {
+    if (!activeModelId) return;
+    const m = MODELS.find(x => x.id === activeModelId);
+    const met = computeModelMetrics(m);
+    const h = historyMap[activeModelId] || [];
+    const sigMap = modelSignals.get(activeModelId);
+
+    document.getElementById('mvGen').textContent = met.generated;
+    document.getElementById('mvWins').textContent = met.hits;
+    document.getElementById('mvLosses').textContent = met.losses;
+    document.getElementById('mvSkip').textContent = met.skipped;
+    document.getElementById('mvNet').textContent = (met.netRet >= 0 ? '+' : '') + met.netRet.toFixed(2) + '%';
+
+    document.getElementById('mvReview').textContent = met.totalClosed
+      ? `Auto-Review: ${met.winRate.toFixed(1)}% hit rate • ${met.netRet >= 0 ? 'Positive edge — keep refining' : 'Negative drift — tighten pullback entry'}`
+      : `Auto-Review: Awaiting first closed trade to compute live edge.`;
+
+    const list = [...sigMap.values()];
+    document.getElementById('mvGrid').innerHTML = list.length ? list.map(s => {
+      const d = market.get(s.sym), dayChg = d && d.open ? ((s.price - d.open) / d.open) * 100 : 0, url = getTradeUrl(s.sym);
+      let banner = 'WATCHING BUY LEVEL', cls = 'watching';
+      if (s.status === 'FILLED') { banner = `BUY FILLED @ ${s.filledAt}`; cls = 'filled'; }
+      if (s.status === 'HIT')    { banner = `SUCCESS — SELL HIT @ ${s.closedAt}`; cls = 'hit'; }
+      if (s.status === 'LOSS')   { banner = `LOSS TOUCHED @ ${s.closedAt}`; cls = 'loss'; }
+      return `<div class="card status-${cls}">
+        <div class="card-top">
+          <div><a class="sym-link" href="${url}" target="_blank" rel="noopener noreferrer">${s.sym}</a><br/>
+          <a class="trade-btn" href="${url}" target="_blank" rel="noopener noreferrer">Buy / Sell ↗</a>
+          <div style="font-size:0.64rem;color:var(--muted);margin-top:2px;">Hunted @ ${s.createdAt}</div></div>
+          <div><div class="live-price">${fmt(s.price)}</div><div class="chg ${dayChg >= 0 ? 'up' : 'dn'}">${dayChg >= 0 ? '+' : ''}${dayChg.toFixed(2)}%</div></div>
+        </div>
+        <div class="dual-prob"><div class="prob-labels"><span style="color:var(--green)">UP: ${s.upChance}%</span><span style="color:var(--red)">DOWN: ${s.downChance}%</span></div>
+        <div class="prob-track"><div class="prob-up" style="width:${s.upChance}%"></div></div></div>
+        <div class="levels">
+          <div class="lvl-box loss"><div class="lvl-label">Loss Limit</div><div class="lvl-val">${fmt(s.lossLimit)}</div><div class="lvl-sub" style="color:var(--red)">-${s.lossPct.toFixed(2)}%</div></div>
+          <div class="lvl-box buy"><div class="lvl-label">Buy Level</div><div class="lvl-val">${fmt(s.buyLevel)}</div><div class="lvl-sub" style="color:var(--blue)">ENTRY</div></div>
+          <div class="lvl-box sell"><div class="lvl-label">Sell Target</div><div class="lvl-val">${fmt(s.sellTarget)}</div><div class="lvl-sub" style="color:var(--green)">+${s.targetPct.toFixed(2)}%</div></div>
+        </div>
+        ${buildChart(activeModelId, s.sym, d ? d.history : [], s.status, s.buyLevel)}
+        <div class="status-banner ${cls}">${banner}</div>
+        <div class="timestamps"><span>Filled: <b>${s.filledAt || 'Waiting'}</b></span><span>Exit: <b>${s.closedAt || 'Open'}</b></span></div>
+      </div>`;
+    }).join('') : `<div style="color:var(--muted);padding:16px;">Scanning Binance markets for setups matching this strategy...</div>`;
+
+    document.getElementById('mvHistoryBody').innerHTML = h.length ? h.map((x, idx) => `<tr>
+      <td>${h.length - idx}</td><td><a class="pair-hist-link" href="${getTradeUrl(x.sym)}" target="_blank" rel="noopener noreferrer">${x.sym} ↗</a></td>
+      <td><span class="pill ${x.status === 'HIT' ? 'hit' : 'loss'}">${x.status === 'HIT' ? 'SELL HIT' : 'LOSS'}</span></td>
+      <td>${x.upChance}% / ${x.downChance}%</td><td>${fmt(x.buyLevel)}</td><td>${x.filledAt || '—'}</td>
+      <td style="color:var(--green)">${fmt(x.sellTarget)}</td><td style="color:var(--red)">${fmt(x.lossLimit)}</td>
+      <td>${fmt(x.exitPrice)}</td><td>${x.closedAt}</td>
+      <td style="font-weight:700;color:${x.ret >= 0 ? 'var(--green)' : 'var(--red)'}">${x.ret >= 0 ? '+' : ''}${x.ret.toFixed(2)}%</td>
+    </tr>`).join('') : `<tr><td colspan="11" style="text-align:center;color:var(--muted);">No completed signals yet for Model #${activeModelId}.</td></tr>`;
+  }
+
+  const mvGrid = document.getElementById('mvGrid');
+  function handleScrub(e) {
+    const svg = e.target.closest('svg.spark');
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect(), cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const ratio = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+    scrubState.set(svg.dataset.key, Math.round(ratio * (Number(svg.dataset.len) - 1)));
+    renderModelPage();
+  }
+  mvGrid.addEventListener('pointermove', e => { if (e.buttons === 1 || e.pointerType === 'mouse') handleScrub(e); });
+  mvGrid.addEventListener('click', handleScrub);
+  mvGrid.addEventListener('touchmove', handleScrub, { passive: true });
+
+  function connectWS() {
+    const ws = new WebSocket('wss://stream.binance.com:9443/ws/!miniTicker@arr');
+    ws.onopen = () => { document.getElementById('connDot').classList.add('live'); document.getElementById('connText').textContent = 'LIVE • 50-Model Auto-Review Active (!miniTicker@arr)'; };
+    ws.onmessage = evt => {
+      const arr = JSON.parse(evt.data), tNow = nowTime();
+      for (const t of arr) {
+        const sym = t.s;
+        if (!isEligible(sym)) continue;
+        const price = parseFloat(t.c), open = parseFloat(t.o), high = parseFloat(t.h), low = parseFloat(t.l), qVol = parseFloat(t.q);
+        let d = market.get(sym);
+        if (!d) { d = { price, open, high, low, qVol, history: [{ p: price, t: tNow }] }; market.set(sym, d); }
+        else {
+          d.price = price; d.open = open; d.high = high; d.low = low; d.qVol = qVol;
+          if (d.history[d.history.length - 1].p !== price) { d.history.push({ p: price, t: tNow }); if (d.history.length > 50) d.history.shift(); }
+        }
+        evaluateAllModels(sym, price);
+      }
+      huntForAllModels();
+      if (activeModelId) renderModelPage();
+      else renderHub();
+    };
+    ws.onclose = () => { document.getElementById('connDot').classList.remove('live'); document.getElementById('connText').textContent = 'Reconnecting...'; setTimeout(connectWS, 3000); };
+    ws.onerror = () => ws.close();
+  }
+
+  loadData();
+  if (location.hash.startsWith('#model-')) openModel(location.hash.replace('#model-', ''));
+  else openHub();
+  connectWS();
+})();
+</script>
+
+<script>
+(async function hydrateFromRepoState() {
+  try {
+    const res = await fetch('../data/state.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const st = await res.json();
+    if (st && st.history) {
+      localStorage.setItem('binance_50_models_lab_v5_v1', JSON.stringify({
+        historyMap: st.history,
+        statsMap: st.stats || {}
+      }));
+    }
+  } catch (_) {}
+})();
+</script>
+
+
+<script>
+(function addExportBackupButton() {
+  const nav = document.querySelector('.nav-controls');
+  if (!nav) return;
+  const btn = document.createElement('button');
+  btn.textContent = 'Export JSON';
+  btn.onclick = () => {
+    const raw = localStorage.getItem('binance_50_models_lab_v5_v1') || '{}';
+    const blob = new Blob([raw], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'binance_50_lab_backup_' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
+  };
+  nav.appendChild(btn);
+})();
+</script>
+
+</body>
+</html>

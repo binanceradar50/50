@@ -1,0 +1,22 @@
+name: 24-7 Free Collector, Daily Calibration & Auto-Backup
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  collect-and-persist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install aiohttp
+      - run: timeout 840 python worker.py || true
+      - run: |
+          git config user.name "lab-bot"
+          git config user.email "lab-bot@users.noreply.github.com"
+          git add data/state.json data/backups data/archive data/daily_calibration.json
+          git diff --cached --quiet || (git commit -m "chore: persist 50-model state, archive & daily calibration" && git push)
